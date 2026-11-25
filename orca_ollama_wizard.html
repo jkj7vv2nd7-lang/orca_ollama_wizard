@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orca Bots × Ollama 完全自動導入ウィザード v2</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .code-block {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    .step-fade {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">Orca Bots × Ollama 完全導入ウィザード</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 shrink-0">エージェント自動設定対応</span>
+          </div>
+          <p class="text-xs text-slate-500 truncate">Gemini制限を回避し、Claude Code CLI導入からOllama直結・Bot作成まで一括自動化します</p>
+        </div>
+      </div>
+      <button id="btn-reset" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition shrink-0">
+        最初から
+      </button>
+    </div>
+
+    <!-- Stepper -->
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 pb-3">
+      <div class="grid grid-cols-4 gap-2" id="stepper-bar">
+        <button type="button" data-step="1" class="step-tab text-left group focus:outline-none">
+          <div class="h-1.5 rounded-full bg-indigo-600 transition-all"></div>
+          <div class="mt-1.5 flex items-center gap-1.5">
+            <span class="text-xs font-semibold text-indigo-600">1. OS選択</span>
+          </div>
+        </button>
+        <button type="button" data-step="2" class="step-tab text-left group focus:outline-none">
+          <div class="h-1.5 rounded-full bg-slate-200 transition-all"></div>
+          <div class="mt-1.5 flex items-center gap-1.5">
+            <span class="text-xs font-medium text-slate-400">2. スペック・AI</span>
+          </div>
+        </button>
+        <button type="button" data-step="3" class="step-tab text-left group focus:outline-none">
+          <div class="h-1.5 rounded-full bg-slate-200 transition-all"></div>
+          <div class="mt-1.5 flex items-center gap-1.5">
+            <span class="text-xs font-medium text-slate-400">3. エージェント設定</span>
+          </div>
+        </button>
+        <button type="button" data-step="4" class="step-tab text-left group focus:outline-none">
+          <div class="h-1.5 rounded-full bg-slate-200 transition-all"></div>
+          <div class="mt-1.5 flex items-center gap-1.5">
+            <span class="text-xs font-medium text-slate-400">4. 生成・切替手順</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <!-- Step 1: OS Selection -->
+    <section id="step-1" class="step-panel step-fade space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-sm">
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 mb-3">
+          STEP 1 / 4
+        </span>
+        <h2 class="text-xl font-bold text-slate-900">お使いのパソコンのOSを選んでください</h2>
+        <p class="mt-1.5 text-sm text-slate-600">
+          OSに合わせて、AIエージェント（Claude Code CLI）の導入からOllama接続、Botテンプレート配置まで全自動で行う専用スクリプトを作成します。
+        </p>
+
+        <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4" id="os-cards">
+          <button type="button" data-os="windows" class="os-card text-left p-4 rounded-xl border-2 border-indigo-600 bg-indigo-50/40 transition hover:shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-2xl">🪟</span>
+              <span class="os-badge text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-600 text-white">選択中</span>
+            </div>
+            <div class="mt-3 font-bold text-slate-900">Windows 10 / 11</div>
+            <p class="mt-1 text-xs text-slate-600">ダブルクリックで動く <code class="bg-slate-100 px-1 rounded">.bat</code> ファイルを作成します</p>
+          </button>
+
+          <button type="button" data-os="mac" class="os-card text-left p-4 rounded-xl border-2 border-slate-200 bg-white transition hover:border-slate-300 hover:shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-2xl">🍎</span>
+              <span class="os-badge hidden text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-600 text-white">選択中</span>
+            </div>
+            <div class="mt-3 font-bold text-slate-900">macOS</div>
+            <p class="mt-1 text-xs text-slate-600">Apple Silicon / Intel向け <code class="bg-slate-100 px-1 rounded">.command</code> を作成します</p>
+          </button>
+
+          <button type="button" data-os="linux" class="os-card text-left p-4 rounded-xl border-2 border-slate-200 bg-white transition hover:border-slate-300 hover:shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-2xl">🐧</span>
+              <span class="os-badge hidden text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-600 text-white">選択中</span>
+            </div>
+            <div class="mt-3 font-bold text-slate-900">Linux</div>
+            <p class="mt-1 text-xs text-slate-600">ターミナル実行用の <code class="bg-slate-100 px-1 rounded">.sh</code> スクリプトを作成します</p>
+          </button>
+        </div>
+
+        <!-- Why Gemini only box -->
+        <div class="mt-6 p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 flex items-start gap-3">
+          <svg class="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <div class="text-xs text-indigo-950 leading-relaxed">
+            <strong>「Geminiしか選べずリミットで止まる」原因と解決策：</strong><br />
+            Orca BotsはPC内のエージェントCLI（Claude Code等）を検出して動かします。Claude Code CLIが未導入、またはOllamaへの向き先設定が未完了だと、既存のGemini枠のみが選ばれて利用上限で止まります。このウィザードは <strong>Claude Code CLIの自動導入＋全モデルエイリアスのOllama直結</strong> を一括設定します。
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button type="button" id="next-1" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm hover:bg-indigo-700 transition shadow-sm">
+          次へ（PCスペック診断）
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Step 2: PC Spec & Model -->
+    <section id="step-2" class="step-panel hidden step-fade space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-sm space-y-6">
+        <div>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 mb-3">
+            STEP 2 / 4
+          </span>
+          <h2 class="text-xl font-bold text-slate-900">PCスペックに合わせてAIモデルを決めます</h2>
+          <p class="mt-1.5 text-sm text-slate-600">
+            メモリやGPU容量を選ぶと、Orca Botsのツール実行（ファイル操作やコード修正）に対応した最適なOllamaモデルを自動提案します。
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="ram-select" class="block text-sm font-semibold text-slate-700 mb-1.5">パソコンのメモリ（RAM）</label>
+            <select id="ram-select" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+              <option value="8">8GB（軽量モデル推奨）</option>
+              <option value="16" selected>16GB（標準・もっとも一般的）</option>
+              <option value="32">32GB（快適・高性能モデル可）</option>
+              <option value="64">64GB以上（大型モデル可）</option>
+            </select>
+          </div>
+          <div>
+            <label for="gpu-select" class="block text-sm font-semibold text-slate-700 mb-1.5">GPU / グラフィックボード</label>
+            <select id="gpu-select" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+              <option value="none">なし / CPU・内蔵GPUのみ</option>
+              <option value="vram8">NVIDIA GPU (VRAM 8GB)</option>
+              <option value="vram16" selected>NVIDIA GPU (VRAM 12〜16GB)</option>
+              <option value="vram24">NVIDIA GPU (VRAM 24GB以上)</option>
+              <option value="apple">Mac Apple Silicon (M1/M2/M3/M4)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Recommendation Box -->
+        <div id="rec-box" class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+          <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 font-bold text-sm">AI</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">あなたのPCへのおすすめ設定</div>
+              <div class="mt-1 text-base font-bold text-slate-900" id="rec-title">qwen3:14b（32Kコンテキスト拡張）</div>
+              <p class="mt-1 text-xs text-slate-600 leading-relaxed" id="rec-desc">
+                16GBメモリ・中規模GPU環境で速度と賢さのバランスが良く、ツール呼び出しも安定して動作します。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Model Selection -->
+        <div class="pt-2 border-t border-slate-100 space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <label class="text-sm font-semibold text-slate-700">使用するベースモデル</label>
+            <span class="text-xs text-slate-500">※ツール呼び出し対応モデルを厳選</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="model-presets">
+            <button type="button" data-model="qwen3:8b" class="model-btn text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 transition">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sm text-slate-900">qwen3:8b</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">約5.2GB</span>
+              </div>
+              <p class="mt-1 text-xs text-slate-500">省メモリで高速。8GB〜16GB PC向け。</p>
+            </button>
+
+            <button type="button" data-model="qwen3:14b" class="model-btn text-left p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/40 transition">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sm text-slate-900">qwen3:14b</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">約9.3GB</span>
+              </div>
+              <p class="mt-1 text-xs text-slate-500">日本語と指示理解が安定。16GB〜32GB向け。</p>
+            </button>
+
+            <button type="button" data-model="qwen3-coder" class="model-btn text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 transition">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sm text-slate-900">qwen3-coder</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">コーディング特化</span>
+              </div>
+              <p class="mt-1 text-xs text-slate-500">開発・コード修正の精度重視。32GB以上推奨。</p>
+            </button>
+
+            <button type="button" data-model="gpt-oss:20b" class="model-btn text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 transition">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sm text-slate-900">gpt-oss:20b</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">約14GB</span>
+              </div>
+              <p class="mt-1 text-xs text-slate-500">自律エージェント定番。24GB+ VRAM / Mac向け。</p>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <div>
+              <label for="custom-model" class="block text-xs font-semibold text-slate-600 mb-1">モデル名（直接編集も可）</label>
+              <input id="custom-model" type="text" value="qwen3:14b" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm code-block focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+            </div>
+            <div>
+              <label for="ctx-select" class="block text-xs font-semibold text-slate-600 mb-1">記憶容量（コンテキスト長）</label>
+              <select id="ctx-select" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                <option value="16384">16,384 トークン（16K・軽量）</option>
+                <option value="32768" selected>32,768 トークン（32K・Orca Bots推奨）</option>
+                <option value="65536">65,536 トークン（64K・大容量メモリ向け）</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-between">
+        <button type="button" id="prev-2" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 font-medium text-sm hover:bg-slate-50 transition">
+          戻る
+        </button>
+        <button type="button" id="next-2" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm hover:bg-indigo-700 transition shadow-sm">
+          次へ（エージェント設定）
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Step 3: Agent Mode, Auto-install & Bot Template -->
+    <section id="step-3" class="step-panel hidden step-fade space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-sm space-y-6">
+        <div>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 mb-3">
+            STEP 3 / 4
+          </span>
+          <h2 class="text-xl font-bold text-slate-900">AIエージェント設定とBot自動配置</h2>
+          <p class="mt-1.5 text-sm text-slate-600">
+            OrcaがローカルOllamaを確実に呼び出せるよう、エージェントCLIの導入とモデル割り当てを自動化します。
+          </p>
+        </div>
+
+        <!-- Mode cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="mode-cards">
+          <button type="button" data-mode="standard" class="mode-card text-left p-4 rounded-xl border-2 border-indigo-600 bg-indigo-50/40 transition">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-900 text-sm">標準切り替えモード（推奨）</span>
+              <span class="mode-badge text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-600 text-white">選択中</span>
+            </div>
+            <p class="mt-2 text-xs text-slate-600 leading-relaxed">
+              標準の <code class="bg-slate-100 px-1 rounded">~/.claude/settings.json</code> をOllama向きに設定し、Orca Botsからそのまま無料ローカルAIを使えるようにします（既存設定は自動バックアップ）。
+            </p>
+          </button>
+
+          <button type="button" data-mode="coexist" class="mode-card text-left p-4 rounded-xl border-2 border-slate-200 bg-white transition hover:border-slate-300">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-900 text-sm">公式Claude Code 併用モード</span>
+              <span class="mode-badge hidden text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-600 text-white">選択中</span>
+            </div>
+            <p class="mt-2 text-xs text-slate-600 leading-relaxed">
+              有料の公式Claude設定を残したまま、<code class="bg-slate-100 px-1 rounded">~/.claude-local/</code> に設定を分離して専用コマンド <code class="bg-slate-100 px-1 rounded">claude-local</code> を作ります。
+            </p>
+          </button>
+        </div>
+
+        <!-- Automation Checkboxes -->
+        <div class="space-y-2.5 pt-2 border-t border-slate-100">
+          <label class="flex items-start gap-3 p-3 rounded-xl hover:bg-slate-50 cursor-pointer">
+            <input id="opt-install-claude" type="checkbox" checked class="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <div>
+              <div class="text-sm font-semibold text-slate-900">Claude Code CLI（claudeコマンド）が未導入なら自動インストールする</div>
+              <div class="text-xs text-slate-500 mt-0.5">
+                Orca上でGemini以外のエージェント（Claude Code）を選択可能にするため、未インストール時に公式インストーラを自動実行します。
+              </div>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-3 p-3 rounded-xl hover:bg-slate-50 cursor-pointer">
+            <input id="opt-alias-map" type="checkbox" checked class="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <div>
+              <div class="text-sm font-semibold text-slate-900">Sonnet / Haiku / Opus の全モデル指定を自動でOllamaに向ける</div>
+              <div class="text-xs text-slate-500 mt-0.5">
+                <code class="bg-slate-100 px-1 rounded">ANTHROPIC_DEFAULT_SONNET_MODEL</code> 等をすべて設定し、OrcaがどのClaudeモデルを呼んでもローカルOllamaで応答させます。
+              </div>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-3 p-3 rounded-xl hover:bg-slate-50 cursor-pointer">
+            <input id="opt-create-model" type="checkbox" checked class="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <div>
+              <div class="text-sm font-semibold text-slate-900">記憶容量を拡張した専用モデル（32K等）を自動作成する</div>
+              <div class="text-xs text-slate-500 mt-0.5">
+                初期の4K記憶容量ではOrca Botsの長い指示でエラーになるため、<code class="bg-slate-100 px-1 rounded">Modelfile</code> で拡張モデルを作成します。
+              </div>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-3 p-3 rounded-xl hover:bg-slate-50 cursor-pointer">
+            <input id="opt-privacy" type="checkbox" checked class="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <div>
+              <div class="text-sm font-semibold text-slate-900">テレメトリ・非必須の外部通信を無効化する</div>
+              <div class="text-xs text-slate-500 mt-0.5">
+                <code class="bg-slate-100 px-1 rounded">DISABLE_TELEMETRY=1</code> 等を追加し、完全ローカル動作に近づけます。
+              </div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Bot Template Selection -->
+        <div class="pt-3 border-t border-slate-100 space-y-2.5">
+          <label for="bot-template-select" class="block text-sm font-semibold text-slate-700">
+            Orca Bots 用 日本語ボット定義（SOUL.md）の自動配置
+          </label>
+          <select id="bot-template-select" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+            <option value="assistant" selected>汎用ローカルアシスタント（~/.orca/bots/local-assistant/ に作成）</option>
+            <option value="dev">ソフトウェア開発・アプリ作成担当（~/.orca/bots/local-dev-bot/ に作成）</option>
+            <option value="office">一般事務・議事録・資料作成担当（~/.orca/bots/local-office-bot/ に作成）</option>
+            <option value="none">作成しない（設定のみ行う）</option>
+          </select>
+          <p class="text-xs text-slate-500">
+            選んだテンプレートはスクリプト実行時に <code class="bg-slate-100 px-1 rounded">~/.orca/bots/</code> フォルダへ自動保存されます。
+          </p>
+        </div>
+
+        <!-- Summary Preview -->
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1.5">
+          <div class="font-semibold text-slate-900">これから生成する自動化内容のまとめ</div>
+          <div id="summary-line-1">• OS: Windows 10/11（.bat 自動実行スクリプト）</div>
+          <div id="summary-line-2">• 作成モデル: qwen3-14b-orca-32k（ベース: qwen3:14b / コンテキスト: 32,768）</div>
+          <div id="summary-line-3">• エージェント設定: Claude Code CLI自動導入 ＋ 全エイリアスをOllamaへ接続</div>
+        </div>
+      </div>
+
+      <div class="flex justify-between">
+        <button type="button" id="prev-3" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 font-medium text-sm hover:bg-slate-50 transition">
+          戻る
+        </button>
+        <button type="button" id="next-3" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700 transition shadow-sm">
+          設定ファイルを生成する
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Step 4: Output & Run Guide -->
+    <section id="step-4" class="step-panel hidden step-fade space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-sm space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 mb-2">
+              STEP 4 / 4 — 準備完了
+            </span>
+            <h2 class="text-xl font-bold text-slate-900">専用セットアップファイルが完成しました</h2>
+            <p class="mt-1 text-sm text-slate-600">
+              ファイルをダウンロードして実行したあと、Orca側でエージェントを「Claude Code」に切り替えます。
+            </p>
+          </div>
+          <button type="button" id="btn-download-main" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 transition shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span id="download-btn-label">setup_orca_ollama.bat をダウンロード</span>
+          </button>
+        </div>
+
+        <!-- Tabs for generated files -->
+        <div>
+          <div class="flex items-center gap-1 border-b border-slate-200 overflow-x-auto" id="output-tabs">
+            <button type="button" data-tab="script" class="out-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap">
+              自動セットアップスクリプト
+            </button>
+            <button type="button" data-tab="settings" class="out-tab px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+              settings.json
+            </button>
+            <button type="button" data-tab="modelfile" class="out-tab px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+              Modelfile
+            </button>
+            <button type="button" data-tab="soul" class="out-tab px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+              SOUL.md（Bot定義）
+            </button>
+          </div>
+
+          <div class="mt-3 relative">
+            <div class="flex items-center justify-between bg-slate-800 text-slate-300 px-4 py-2 rounded-t-xl text-xs">
+              <span id="active-filename" class="code-block font-medium">setup_orca_ollama.bat</span>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-download-tab" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-white transition">
+                  保存
+                </button>
+                <button type="button" id="btn-copy-tab" class="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white transition">
+                  コピー
+                </button>
+              </div>
+            </div>
+            <pre id="code-preview" class="code-block text-xs leading-relaxed bg-slate-900 text-slate-100 p-4 rounded-b-xl overflow-x-auto max-h-80"></pre>
+          </div>
+        </div>
+
+        <!-- Execution & Orca Switching Steps -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">1</span>
+              パソコンでのスクリプト実行
+            </h3>
+            <div id="run-instructions" class="text-xs text-slate-600 leading-relaxed space-y-1.5"></div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+            <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center">2</span>
+              Orca側でGeminiからOllamaへ切り替える手順
+            </h3>
+            <ol class="text-xs text-slate-700 leading-relaxed space-y-1.5 list-decimal pl-4">
+              <li>スクリプト完了後、<strong>Orcaアプリを一度再起動</strong>します（新しく入れたClaude Codeを認識させるため）。</li>
+              <li>Orcaの画面で <strong>Settings → Agents</strong> を開き、<strong>Claude Code</strong> が選択できることを確認してデフォルトに設定します。</li>
+              <li>Botのモデル欄には <code id="final-model-badge" class="bg-white border border-slate-200 px-1.5 py-0.5 rounded font-semibold text-indigo-700">qwen3-14b-orca-32k</code> を指定します（未指定のままSonnet等を選んでも自動でOllamaに繋がります）。</li>
+              <li>動作確認：別ターミナルで <code class="bg-white border border-slate-200 px-1 rounded">ollama ps</code> を実行すると、稼働中のローカルモデルが表示されます。</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-between">
+        <button type="button" id="prev-4" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 font-medium text-sm hover:bg-slate-50 transition">
+          設定を見直す
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg">
+    コピーしました
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        step: 1,
+        os: 'windows',
+        ram: 16,
+        gpu: 'vram16',
+        model: 'qwen3:14b',
+        ctx: 32768,
+        mode: 'standard',
+        installClaude: true,
+        aliasMap: true,
+        createModel: true,
+        privacy: true,
+        botTemplate: 'assistant',
+        activeTab: 'script'
+      };
+
+      const stepPanels = [1, 2, 3, 4].map(n => document.getElementById('step-' + n));
+      const stepTabs = Array.from(document.querySelectorAll('.step-tab'));
+
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.remove('hidden');
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.add('hidden'), 2200);
+      }
+
+      function goToStep(n) {
+        state.step = n;
+        stepPanels.forEach((el, idx) => {
+          if (idx + 1 === n) el.classList.remove('hidden');
+          else el.classList.add('hidden');
+        });
+        stepTabs.forEach((tab, idx) => {
+          const bar = tab.querySelector('div');
+          const label = tab.querySelector('span');
+          if (idx + 1 <= n) {
+            bar.className = 'h-1.5 rounded-full bg-indigo-600 transition-all';
+            label.className = 'text-xs font-semibold text-indigo-600';
+          } else {
+            bar.className = 'h-1.5 rounded-full bg-slate-200 transition-all';
+            label.className = 'text-xs font-medium text-slate-400';
+          }
+        });
+        if (n === 3) updateSummary();
+        if (n === 4) renderOutput();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // OS selection
+      document.querySelectorAll('.os-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.os = btn.dataset.os;
+          document.querySelectorAll('.os-card').forEach(c => {
+            const active = c.dataset.os === state.os;
+            c.className = active
+              ? 'os-card text-left p-4 rounded-xl border-2 border-indigo-600 bg-indigo-50/40 transition hover:shadow-sm'
+              : 'os-card text-left p-4 rounded-xl border-2 border-slate-200 bg-white transition hover:border-slate-300 hover:shadow-sm';
+            const badge = c.querySelector('.os-badge');
+            if (active) badge.classList.remove('hidden');
+            else badge.classList.add('hidden');
+          });
+        });
+      });
+
+      // Spec recommendation
+      function updateRecommendation() {
+        const ram = Number(document.getElementById('ram-select').value);
+        const gpu = document.getElementById('gpu-select').value;
+        state.ram = ram;
+        state.gpu = gpu;
+
+        let recModel = 'qwen3:8b';
+        let recCtx = 32768;
+        let desc = '省メモリで軽快に動作し、ツール呼び出しも可能なバランス型モデルです。';
+
+        if (gpu === 'vram24' || (gpu === 'apple' && ram >= 32) || ram >= 64) {
+          recModel = 'gpt-oss:20b';
+          recCtx = 32768;
+          desc = '大容量メモリ/VRAMを活かし、複雑なコード修正や自律タスクも高精度にこなせる推奨モデルです。';
+        } else if (gpu === 'vram16' || (gpu === 'apple' && ram >= 16) || ram >= 32) {
+          recModel = 'qwen3:14b';
+          recCtx = 32768;
+          desc = '16GBメモリ・中規模GPU環境で速度と賢さのバランスが良く、ツール呼び出しも安定して動作します。';
+        } else {
+          recModel = 'qwen3:8b';
+          recCtx = 32768;
+          desc = '8GBメモリやCPU中心の環境でも現実的な速度で動かせる軽量モデルです。';
+        }
+
+        state.model = recModel;
+        state.ctx = recCtx;
+        document.getElementById('custom-model').value = recModel;
+        document.getElementById('ctx-select').value = String(recCtx);
+        document.getElementById('rec-title').textContent = recModel + '（' + Math.round(recCtx / 1024) + 'Kコンテキスト拡張）';
+        document.getElementById('rec-desc').textContent = desc;
+        highlightModelPreset(recModel);
+      }
+
+      function highlightModelPreset(modelName) {
+        document.querySelectorAll('.model-btn').forEach(btn => {
+          const active = btn.dataset.model === modelName;
+          btn.className = active
+            ? 'model-btn text-left p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/40 transition'
+            : 'model-btn text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 transition';
+        });
+      }
+
+      document.getElementById('ram-select').addEventListener('change', updateRecommendation);
+      document.getElementById('gpu-select').addEventListener('change', updateRecommendation);
+
+      document.querySelectorAll('.model-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.model = btn.dataset.model;
+          document.getElementById('custom-model').value = state.model;
+          highlightModelPreset(state.model);
+        });
+      });
+
+      document.getElementById('custom-model').addEventListener('input', (e) => {
+        state.model = e.target.value.trim() || 'qwen3:8b';
+        highlightModelPreset(state.model);
+      });
+
+      document.getElementById('ctx-select').addEventListener('change', (e) => {
+        state.ctx = Number(e.target.value);
+      });
+
+      // Mode selection
+      document.querySelectorAll('.mode-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mode = btn.dataset.mode;
+          document.querySelectorAll('.mode-card').forEach(c => {
+            const active = c.dataset.mode === state.mode;
+            c.className = active
+              ? 'mode-card text-left p-4 rounded-xl border-2 border-indigo-600 bg-indigo-50/40 transition'
+              : 'mode-card text-left p-4 rounded-xl border-2 border-slate-200 bg-white transition hover:border-slate-300';
+            const badge = c.querySelector('.mode-badge');
+            if (active) badge.classList.remove('hidden');
+            else badge.classList.add('hidden');
+          });
+          updateSummary();
+        });
+      });
+
+      document.getElementById('opt-install-claude').addEventListener('change', (e) => {
+        state.installClaude = e.target.checked;
+        updateSummary();
+      });
+      document.getElementById('opt-alias-map').addEventListener('change', (e) => {
+        state.aliasMap = e.target.checked;
+        updateSummary();
+      });
+      document.getElementById('opt-create-model').addEventListener('change', (e) => {
+        state.createModel = e.target.checked;
+        updateSummary();
+      });
+      document.getElementById('opt-privacy').addEventListener('change', (e) => {
+        state.privacy = e.target.checked;
+        updateSummary();
+      });
+      document.getElementById('bot-template-select').addEventListener('change', (e) => {
+        state.botTemplate = e.target.value;
+        updateSummary();
+      });
+
+      function getTargetModelName() {
+        const clean = (state.model || 'qwen3:14b').replace(/[:/]/g, '-');
+        const k = Math.round(state.ctx / 1024) + 'k';
+        return state.createModel ? `${clean}-orca-${k}` : state.model;
+      }
+
+      function getBotTemplateData() {
+        const map = {
+          assistant: {
+            dir: 'local-assistant',
+            soul: `# Local Assistant Bot\n\nあなたはローカルPC上のOllamaで動作する、完全無料でプライバシーに配慮した日本語AIアシスタントです。\n\n## 行動指針\n- ユーザーの指示に対して、簡潔かつ正確に日本語で回答・作業を行います。\n- ファイル作成やコマンド実行を求められた場合は、手順を確認しながら安全に実行します。\n- 推測で作業せず、実際のファイルや出力結果を確認してから報告します。\n`
+          },
+          dev: {
+            dir: 'local-dev-bot',
+            soul: `# Local Dev Bot\n\nあなたはローカルPC上のOllamaで動作する、ソフトウェア開発・コード修正担当のAIエンジニアです。\n\n## 行動指針\n- ソースコードを読み解き、最小限かつ安全な差分でバグ修正や機能実装を行います。\n- 実装後は可能な限りテストや構文チェックを実行して動作を確認します。\n- 変更箇所と確認結果を日本語でわかりやすく報告します。\n`
+          },
+          office: {
+            dir: 'local-office-bot',
+            soul: `# Local Office Bot\n\nあなたはローカルPC上のOllamaで動作する、一般事務・議事録・資料作成担当のAIアシスタントです。\n\n## 行動指針\n- 会議メモやチャットログを整理し、要点・決定事項・担当者付きToDoをわかりやすくまとめます。\n- 社外秘データも外部サーバーへ送信せずローカル環境内で安全に処理します。\n- 出力は丁寧で読みやすい日本語のMarkdown形式で作成します。\n`
+          },
+          none: {
+            dir: '',
+            soul: `# Botテンプレート未選択\n# Step 3でテンプレートを選択すると、ここにSOUL.mdの内容が表示されます。\n`
+          }
+        };
+        return map[state.botTemplate] || map.assistant;
+      }
+
+      function updateSummary() {
+        const osMap = {
+          windows: 'Windows 10/11（.bat 自動実行スクリプト）',
+          mac: 'macOS（.command 自動実行スクリプト）',
+          linux: 'Linux（.sh 自動実行スクリプト）'
+        };
+        const target = getTargetModelName();
+        document.getElementById('summary-line-1').textContent = '• OS: ' + osMap[state.os];
+        document.getElementById('summary-line-2').textContent = state.createModel
+          ? `• 作成モデル: ${target}（ベース: ${state.model} / コンテキスト: ${state.ctx.toLocaleString()}）`
+          : `• 使用モデル: ${state.model}（既存モデルのまま使用）`;
+        const botInfo = getBotTemplateData();
+        const botText = botInfo.dir ? ` ＋ Bot(${botInfo.dir})自動配置` : '';
+        document.getElementById('summary-line-3').textContent =
+          `• エージェント設定: ${state.installClaude ? 'Claude Code CLI自動導入 ＋ ' : ''}${state.aliasMap ? '全モデルをOllamaへ直結' : 'エンドポイント設定'}${botText}`;
+      }
+
+      function buildSettingsJson() {
+        const targetModel = getTargetModelName();
+        const envObj = {
+          ANTHROPIC_AUTH_TOKEN: 'ollama',
+          ANTHROPIC_API_KEY: '',
+          ANTHROPIC_BASE_URL: 'http://localhost:11434',
+          CLAUDE_CODE_MAX_CONTEXT_TOKENS: String(state.ctx)
+        };
+        if (state.aliasMap) {
+          envObj.ANTHROPIC_MODEL = targetModel;
+          envObj.ANTHROPIC_DEFAULT_SONNET_MODEL = targetModel;
+          envObj.ANTHROPIC_DEFAULT_HAIKU_MODEL = targetModel;
+          envObj.ANTHROPIC_DEFAULT_OPUS_MODEL = targetModel;
+        }
+        if (state.privacy) {
+          envObj.DISABLE_TELEMETRY = '1';
+          envObj.DISABLE_ERROR_REPORTING = '1';
+          envObj.CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = '1';
+        }
+        return JSON.stringify({ env: envObj }, null, 2);
+      }
+
+      function buildModelfile() {
+        return `FROM ${state.model}\nPARAMETER num_ctx ${state.ctx}\n`;
+      }
+
+      function buildScript() {
+        const targetModel = getTargetModelName();
+        const settingsJson = buildSettingsJson();
+        const modelfile = buildModelfile();
+        const botInfo = getBotTemplateData();
+
+        function toUtf8Base64(str) {
+          const bytes = new TextEncoder().encode(str);
+          let bin = '';
+          for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          return btoa(bin);
+        }
+
+        if (state.os === 'windows') {
+          const dirName = state.mode === 'standard' ? '.claude' : '.claude-local';
+          const jsonB64 = toUtf8Base64(settingsJson);
+          const soulB64 = toUtf8Base64(botInfo.soul);
+          const memB64 = toUtf8Base64('# Memory\n');
+
+          const lines = [
+            '@echo off',
+            'setlocal',
+            'echo ======================================================',
+            'echo  Orca Bots x Ollama Full Auto Setup (Windows)',
+            'echo ======================================================',
+            'echo.',
+            'where ollama >nul 2>&1',
+            'if errorlevel 1 (',
+            '  echo [INFO] Ollama is not installed. Installing via winget...',
+            '  winget install -e --id Ollama.Ollama --accept-package-agreements --accept-source-agreements',
+            '  if errorlevel 1 (',
+            '    echo [ERROR] Please install Ollama manually from https://ollama.com/',
+            '    pause',
+            '    exit /b 1',
+            '  )',
+            ')',
+            ''
+          ];
+
+          if (state.installClaude) {
+            lines.push(
+              'echo [1/5] Checking Claude Code CLI...',
+              'where claude >nul 2>&1',
+              'if errorlevel 1 (',
+              '  echo Installing Claude Code CLI...',
+              '  powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://claude.ai/install.ps1 | iex"',
+              '  set "PATH=%USERPROFILE%\\.local\\bin;%PATH%"',
+              ') else (',
+              '  echo Claude Code CLI is already installed.',
+              ')',
+              ''
+            );
+          } else {
+            lines.push('echo [1/5] Skipping Claude Code CLI installation...', '');
+          }
+
+          lines.push(
+            `echo [2/5] Downloading Ollama model: ${state.model} ...`,
+            `ollama pull ${state.model}`,
+            'if errorlevel 1 (',
+            '  echo [ERROR] Failed to pull model. Make sure Ollama app is running.',
+            '  pause',
+            '  exit /b 1',
+            ')',
+            ''
+          );
+
+          if (state.createModel) {
+            lines.push(
+              `echo [3/5] Creating ${state.ctx} context model: ${targetModel} ...`,
+              '(',
+              `  echo FROM ${state.model}`,
+              `  echo PARAMETER num_ctx ${state.ctx}`,
+              ') > "%TEMP%\\Modelfile.orca"',
+              `ollama create ${targetModel} -f "%TEMP%\\Modelfile.orca"`,
+              'del "%TEMP%\\Modelfile.orca" >nul 2>&1',
+              ''
+            );
+          } else {
+            lines.push('echo [3/5] Skipping custom Modelfile creation...', '');
+          }
+
+          lines.push(
+            `echo [4/5] Writing settings to %USERPROFILE%\${dirName}\settings.json ...`,
+            `powershell -NoProfile -Command "$d = Join-Path $env:USERPROFILE '${dirName}'; New-Item -ItemType Directory -Force -Path $d | Out-Null; $f = Join-Path $d 'settings.json'; if (Test-Path $f) { Copy-Item $f ($f + '.bak') -Force }; [System.IO.File]::WriteAllBytes($f, [System.Convert]::FromBase64String('${jsonB64}'))"`,
+            ''
+          );
+
+          if (state.mode === 'coexist') {
+            lines.push(
+              '(',
+              '  echo @echo off',
+              '  echo set CLAUDE_CONFIG_DIR=%USERPROFILE%\\.claude-local',
+              '  echo claude %%*',
+              `) > "%USERPROFILE%\${dirName}\claude-local.cmd"`,
+              ''
+            );
+          }
+
+          if (botInfo.dir) {
+            lines.push(
+              `echo [5/5] Creating Orca Bot template in %USERPROFILE%\\.orca\\bots\\${botInfo.dir} ...`,
+              `powershell -NoProfile -Command "$b = Join-Path $env:USERPROFILE '.orca\\bots\\${botInfo.dir}'; New-Item -ItemType Directory -Force -Path $b | Out-Null; [System.IO.File]::WriteAllBytes((Join-Path $b 'SOUL.md'), [System.Convert]::FromBase64String('${soulB64}')); $m = Join-Path $b 'MEMORY.md'; if (-not (Test-Path $m)) { [System.IO.File]::WriteAllBytes($m, [System.Convert]::FromBase64String('${memB64}')) }"`,
+              ''
+            );
+          } else {
+            lines.push('echo [5/5] Skipping Bot template creation...', '');
+          }
+
+          lines.push(
+            'echo.',
+            'echo ======================================================',
+            'echo  Setup Complete!',
+            'echo  1. Restart Orca app.',
+            'echo  2. In Orca Settings - Agents, set Claude Code as default.',
+            `echo  3. Model name: ${targetModel}`,
+            'echo ======================================================',
+            'pause',
+            ''
+          );
+
+          return lines.join('\r\n');
+        } else {
+          // macOS or Linux
+          const dirName = state.mode === 'standard' ? '.claude' : '.claude-local';
+          const shellRc = state.os === 'mac' ? '~/.zshrc' : '~/.bashrc';
+          return `#!/usr/bin/env bash
+set -e
+
+echo "======================================================"
+echo " Orca Bots x Ollama Full Auto Setup"
+echo "======================================================"
+
+if ! command -v ollama >/dev/null 2>&1; then
+  echo "[ERROR] Ollama が見つかりません。https://ollama.com/ からインストールしてください。"
+  exit 1
+fi
+
+${state.installClaude ? `echo "[1/5] Claude Code CLI の確認中..."
+if ! command -v claude >/dev/null 2>&1; then
+  echo "Claude Code CLI をインストールしています..."
+  curl -fsSL https://claude.ai/install.sh | bash
+  export PATH="$HOME/.local/bin:$PATH"
+else
+  echo "Claude Code CLI は既にインストールされています。"
+fi` : `echo "[1/5] Claude Code CLI インストールをスキップしました"`}
+
+echo "[2/5] モデルをダウンロード中: ${state.model} ..."
+ollama pull "${state.model}"
+
+${state.createModel ? `echo "[3/5] ${state.ctx} トークン拡張モデルを作成中: ${targetModel} ..."
+TMP_MODELFILE=$(mktemp)
+cat << 'EOF' > "$TMP_MODELFILE"
+${modelfile.trim()}
+EOF
+ollama create "${targetModel}" -f "$TMP_MODELFILE"
+rm -f "$TMP_MODELFILE"` : `echo "[3/5] カスタムモデル作成をスキップしました"`}
+
+TARGET_DIR="$HOME/${dirName}"
+mkdir -p "$TARGET_DIR"
+
+if [ -f "$TARGET_DIR/settings.json" ]; then
+  cp "$TARGET_DIR/settings.json" "$TARGET_DIR/settings.json.bak"
+  echo "[4/5] 既存の設定をバックアップしました: $TARGET_DIR/settings.json.bak"
+fi
+
+cat << 'EOF' > "$TARGET_DIR/settings.json"
+${settingsJson}
+EOF
+echo "[4/5] 設定を保存しました: $TARGET_DIR/settings.json"
+
+${state.mode === 'coexist' ? `ALIAS_LINE='alias claude-local="CLAUDE_CONFIG_DIR=$HOME/.claude-local claude"'
+RC_FILE=${shellRc}
+if ! grep -qs "claude-local" "$RC_FILE" 2>/dev/null; then
+  echo "" >> "$RC_FILE"
+  echo "# Orca Bots / Ollama local mode" >> "$RC_FILE"
+  echo "$ALIAS_LINE" >> "$RC_FILE"
+  echo "$RC_FILE に claude-local コマンドを追加しました。"
+fi` : ''}
+
+${botInfo.dir ? `BOT_DIR="$HOME/.orca/bots/${botInfo.dir}"
+mkdir -p "$BOT_DIR"
+cat << 'EOF' > "$BOT_DIR/SOUL.md"
+${botInfo.soul.trim()}
+EOF
+[ -f "$BOT_DIR/MEMORY.md" ] || echo "# Memory" > "$BOT_DIR/MEMORY.md"
+echo "[5/5] Orca Botテンプレートを配置しました: $BOT_DIR"` : `echo "[5/5] Botテンプレート作成をスキップしました"`}
+
+echo ""
+echo "======================================================"
+echo " 完了！次の手順:"
+echo " 1. Orca アプリを再起動してください"
+echo " 2. Orca の Settings -> Agents で「Claude Code」を選択"
+echo " 3. 使用モデル名: ${targetModel}"
+echo "======================================================"
+`;
+        }
+      }
+
+      function getActiveFileInfo() {
+        const scriptNames = {
+          windows: 'setup_orca_ollama.bat',
+          mac: 'setup_orca_ollama.command',
+          linux: 'setup_orca_ollama.sh'
+        };
+        if (state.activeTab === 'script') {
+          return { name: scriptNames[state.os], content: buildScript() };
+        }
+        if (state.activeTab === 'settings') {
+          return { name: 'settings.json', content: buildSettingsJson() };
+        }
+        if (state.activeTab === 'modelfile') {
+          return { name: 'Modelfile', content: buildModelfile() };
+        }
+        return { name: 'SOUL.md', content: getBotTemplateData().soul };
+      }
+
+      function renderOutput() {
+        const scriptNames = {
+          windows: 'setup_orca_ollama.bat',
+          mac: 'setup_orca_ollama.command',
+          linux: 'setup_orca_ollama.sh'
+        };
+        document.getElementById('download-btn-label').textContent = scriptNames[state.os] + ' をダウンロード';
+        document.getElementById('final-model-badge').textContent = getTargetModelName();
+
+        const info = getActiveFileInfo();
+        document.getElementById('active-filename').textContent = info.name;
+        document.getElementById('code-preview').textContent = info.content;
+
+        const runBox = document.getElementById('run-instructions');
+        if (state.os === 'windows') {
+          runBox.innerHTML = `
+            <p>1. Ollama が起動していること（タスクトレイにアイコンがある状態）を確認します。</p>
+            <p>2. ダウンロードした <code class="bg-white border border-slate-200 px-1 rounded">setup_orca_ollama.bat</code> をダブルクリックします。</p>
+            <p>3. 「WindowsによってPCが保護されました」と出た場合は「詳細情報」→「実行」を押します。</p>
+            <p>4. Claude Code CLIの導入とモデル取得が終わるまで待ち、「Setup Complete!」と表示されたら完了です。</p>
+          `;
+        } else if (state.os === 'mac') {
+          runBox.innerHTML = `
+            <p>1. Ollama アプリを起動しておきます。</p>
+            <p>2. ターミナルを開き、<code class="bg-white border border-slate-200 px-1 rounded">chmod +x ~/Downloads/setup_orca_ollama.command</code> を実行します。</p>
+            <p>3. ファイルを右クリック→「開く」（またはターミナルから実行）で自動設定が始まります。</p>
+          `;
+        } else {
+          runBox.innerHTML = `
+            <p>1. <code class="bg-white border border-slate-200 px-1 rounded">ollama serve</code> が起動していることを確認します。</p>
+            <p>2. ターミナルで <code class="bg-white border border-slate-200 px-1 rounded">bash ~/Downloads/setup_orca_ollama.sh</code> を実行します。</p>
+          `;
+        }
+      }
+
+      function downloadFile(filename, content) {
+        const out = filename.endsWith('.bat') ? content.replace(/\r?\n/g, '\r\n') : content;
+        const blob = new Blob([out], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(filename + ' を保存しました');
+      }
+
+      async function copyText(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('クリップボードにコピーしました');
+        } catch (err) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('クリップボードにコピーしました');
+        }
+      }
+
+      // Output tabs
+      document.querySelectorAll('.out-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          document.querySelectorAll('.out-tab').forEach(t => {
+            const active = t.dataset.tab === state.activeTab;
+            t.className = active
+              ? 'out-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap'
+              : 'out-tab px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap';
+          });
+          renderOutput();
+        });
+      });
+
+      document.getElementById('btn-download-main').addEventListener('click', () => {
+        const prev = state.activeTab;
+        state.activeTab = 'script';
+        const info = getActiveFileInfo();
+        state.activeTab = prev;
+        downloadFile(info.name, info.content);
+      });
+
+      document.getElementById('btn-download-tab').addEventListener('click', () => {
+        const info = getActiveFileInfo();
+        downloadFile(info.name, info.content);
+      });
+
+      document.getElementById('btn-copy-tab').addEventListener('click', () => {
+        const info = getActiveFileInfo();
+        copyText(info.content);
+      });
+
+      // Navigation buttons
+      document.getElementById('next-1').addEventListener('click', () => goToStep(2));
+      document.getElementById('prev-2').addEventListener('click', () => goToStep(1));
+      document.getElementById('next-2').addEventListener('click', () => goToStep(3));
+      document.getElementById('prev-3').addEventListener('click', () => goToStep(2));
+      document.getElementById('next-3').addEventListener('click', () => goToStep(4));
+      document.getElementById('prev-4').addEventListener('click', () => goToStep(3));
+
+      stepTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          const target = Number(tab.dataset.step);
+          goToStep(target);
+        });
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        state.os = 'windows';
+        state.ram = 16;
+        state.gpu = 'vram16';
+        state.mode = 'standard';
+        state.installClaude = true;
+        state.aliasMap = true;
+        state.createModel = true;
+        state.privacy = true;
+        state.botTemplate = 'assistant';
+        document.getElementById('ram-select').value = '16';
+        document.getElementById('gpu-select').value = 'vram16';
+        document.getElementById('opt-install-claude').checked = true;
+        document.getElementById('opt-alias-map').checked = true;
+        document.getElementById('opt-create-model').checked = true;
+        document.getElementById('opt-privacy').checked = true;
+        document.getElementById('bot-template-select').value = 'assistant';
+        document.querySelector('.os-card[data-os="windows"]').click();
+        document.querySelector('.mode-card[data-mode="standard"]').click();
+        updateRecommendation();
+        goToStep(1);
+        showToast('初期状態に戻しました');
+      });
+
+      updateRecommendation();
+    })();
+  </script>
+</body>
+</html>
